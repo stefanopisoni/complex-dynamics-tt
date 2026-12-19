@@ -1,9 +1,18 @@
 # Schmidt spectra, entropies (in nats) and ranks.
 
-"Normalised squared Schmidt values across each scale cut l | l+1, l = 1..R-1."
-function scale_cut_spectra(rho, sites)
+"Normalised squared Schmidt values across the scale cuts l | l+1, by default all."
+function scale_cut_spectra(rho, sites; cuts=1:length(sites)-1)
     T = ITensor(fuse(rho), sites...)
-    return [spectrum_of(svd(T, sites[1:l]...).S) for l in 1:length(sites)-1]
+    return [spectrum_of(svd(T, sites[1:l]...).S) for l in cuts]
+end
+
+"The same for an MPS, at every cut."
+function scale_cut_spectra(psi::MPS)
+    return map(1:length(psi)-1) do l
+        phi = orthogonalize(psi, l)
+        left = uniqueinds(phi[l], phi[l+1])
+        spectrum_of(svd(phi[l], left...).S)
+    end
 end
 
 function spectrum_of(S::ITensor)

@@ -47,6 +47,9 @@ end
 "Prosen's initial density without its constant part, which the dynamics conserve."
 cosine_density(x, p) = cospi(2x) + cospi(2p)
 
+"Indicator of the square [0, 1/4)^2."
+box_density(x, p) = float(x < 0.25 && p < 0.25)
+
 grid_points(R) = ([ix / 2^R for ix in 0:2^R-1, _ in 1:2^R],
                   [ip / 2^R for _ in 1:2^R, ip in 0:2^R-1])
 
@@ -70,6 +73,21 @@ function exact_density(R, m::KickedMap, t; rho0=smooth_density)
         pullback!(m, xs, ps)
     end
     return rho0.(xs, ps)
+end
+
+"""
+    lattice_preimages(m, R)
+
+Linear indices J such that `rho[J]` is `rho` after one step of the map rounded
+to the 2^R x 2^R grid. The rounded map is an exact permutation of the grid.
+"""
+function lattice_preimages(m::KickedMap, R)
+    N = 2^R
+    kick = [round(Int, N * m.f(ix / N)) for ix in 0:N-1]
+    return [begin
+        jx = mod(ix - ip, N)
+        1 + jx + N * mod(ip - kick[jx+1], N)
+    end for ix in 0:N-1, ip in 0:N-1]
 end
 
 """

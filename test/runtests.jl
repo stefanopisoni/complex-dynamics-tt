@@ -60,6 +60,7 @@ end
     for l in 1:R-1
         M = reshape(fuse(rho), 4^l, :)
         @test cuts[l] ≈ (svdvals(M) .^ 2 / sum(abs2, M)) atol = 1e-12
+        @test scale_cut_spectra(psi)[l] ≈ cuts[l][1:dim(linkind(psi, l))] atol = 1e-10
         @test dim(linkind(psi, l)) == eps_rank(cuts[l], 1e-12 / sqrt(R - 1))
     end
 end
@@ -71,4 +72,16 @@ end
     s = stretching(cat_map(), [100, 200]; n=10)
     @test (s[2] - s[1]) / 100 ≈ log((3 + sqrt(5)) / 2) atol = 1e-10
     @test coarse_grain(reshape(1.0:16, 4, 4), 1) == [3.5 11.5; 5.5 13.5]
+end
+
+@testset "lattice map" begin
+    R = 6
+    for m in MAPS
+        J = lattice_preimages(m, R)
+        @test sort(vec(J)) == 1:4^R
+    end
+    # The cat map is exact on the grid, so both routes must agree.
+    rho = cosine_density.(grid_points(R)...)
+    J = lattice_preimages(cat_map(), R)
+    @test rho[J][J] ≈ exact_density(R, cat_map(), 2; rho0=cosine_density)
 end
