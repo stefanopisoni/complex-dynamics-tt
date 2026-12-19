@@ -23,7 +23,8 @@ with open(sys.argv[1], "w", newline="") as fh:
     out.writerow("map rho0 R t cut norm2 fourier S".split() + [f"rank{e:g}" for e in EPS])
     for path in sys.argv[2:]:
         with h5py.File(path) as f:
-            name, rho0 = f.attrs["map"], f.attrs["rho0"]
+            name, rho0 = (v.decode() if isinstance(v, bytes) else v
+                          for v in (f.attrs["map"], f.attrs["rho0"]))
             for t, s in zip(f["stretch_t"][:], f["stretch"][:]):
                 out.writerow([name, rho0, 0, t, "stretch", "", "", s, "", "", "", ""])
             for R in (k for k in f if k.startswith("R")):

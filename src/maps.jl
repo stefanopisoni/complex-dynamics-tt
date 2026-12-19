@@ -73,16 +73,17 @@ function exact_density(R, m::KickedMap, t; rho0=smooth_density)
 end
 
 """
-    stretching(m, ts; n, rng)
+    stretching(m, ts; n, rng, start)
 
-Mean of `ln |DF^t v|` over `n` uniform points and random unit vectors, at each
-time of the sorted list `ts`. Its slope is the (phase-space averaged) Lyapunov
-exponent.
+Mean of `ln |DF^t v|` over `n` starting points and random unit vectors, at each
+time of the sorted list `ts`. Its slope is the Lyapunov exponent averaged over
+the starting points `start(rng)`, by default uniform on the torus.
 """
-function stretching(m::KickedMap, ts; n=10_000, rng=Random.default_rng())
+function stretching(m::KickedMap, ts; n=10_000, rng=Random.default_rng(),
+                    start=rng -> (rand(rng), rand(rng)))
     out = zeros(length(ts))
     for _ in 1:n
-        x, p = rand(rng), rand(rng)
+        x, p = start(rng)
         dx, dp = reverse(sincospi(2rand(rng)))
         s, t = 0.0, 0
         for (i, tend) in enumerate(ts)
