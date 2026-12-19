@@ -1,9 +1,6 @@
-__pycache__/
-*.pyc
-.pytest_cache/
-*.npz
+.DS_Store
+config.local.sh
+*.h5
 *.out
 *.err
 results/
-config.local.sh
-.DS_Store
