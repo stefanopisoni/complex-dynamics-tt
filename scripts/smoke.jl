@@ -12,7 +12,7 @@ println("julia=$VERSION ITensors=$(pkgversion(ITensors)) ",
 sites = phase_space_sites(R)
 h5open(out, "w") do f
     for t in 0:steps
-        rho = exact_density(R, K, t)
+        rho = exact_density(R, standard_map(K), t)
         psi = density_mps(rho, sites; eps)
         err = norm(mps_to_dense(psi) - rho) / norm(rho)
         err <= 1.001eps || error("MPS error $err above eps")

@@ -1,13 +1,16 @@
 using ComplexDynamicsTT, ITensors, ITensorMPS, LinearAlgebra, Random, Test
 
-@testset "map inverse" begin
+const MAPS = (standard_map(1.2), cat_map(), perturbed_cat_map(0.5), prosen_map(2, 2))
+
+@testset "map inverse and derivative" begin
     rng = Xoshiro(0)
-    for _ in 1:1000
+    for m in MAPS, _ in 1:200
         x, p = rand(rng), rand(rng)
-        y, q = standard_map_inverse(standard_map(x, p, 1.2)..., 1.2)
+        y, q = inverse_step(m, ComplexDynamicsTT.step(m, x, p)...)
         for d in (abs(x - y), abs(p - q))
             @test min(d, 1 - d) < 1e-12
         end
+        @test (m.f(x + 1e-6) - m.f(x - 1e-6)) / 2e-6 ≈ m.df(x) atol = 1e-6
     end
 end
 
@@ -23,7 +26,7 @@ end
 
 @testset "MPS error bound" begin
     R = 6
-    rho = exact_density(R, 1.2, 3)
+    rho = exact_density(R, standard_map(1.2), 3)
     sites = phase_space_sites(R)
     for eps in (1e-2, 1e-6)
         psi = density_mps(rho, sites; eps)
@@ -35,4 +38,37 @@ end
     g = (0:63) ./ 64
     psi = density_mps(exp.(g) * exp.(-2g)', phase_space_sites(6); eps=1e-10)
     @test maxlinkdim(psi) == 1
+end
+
+@testset "cat map keeps rank at most 4" begin
+    # cos(2πx) + cos(2πp) stays a sum of two cosines: four exponentials.
+    for t in (1, 4, 9)
+        rho = exact_density(6, cat_map(), t; rho0=cosine_density)
+        cuts = scale_cut_spectra(rho, phase_space_sites(6))
+        @test maximum(eps_rank.(cuts, 1e-10)) <= 4
+        @test eps_rank(xp_spectrum(rho), 1e-10) <= 4
+        @test fourier_entropy(rho) ≈ log(4) atol = 1e-8
+    end
+end
+
+@testset "spectra agree with the MPS" begin
+    R = 6
+    rho = exact_density(R, standard_map(5), 3; rho0=cosine_density)
+    sites = phase_space_sites(R)
+    cuts = scale_cut_spectra(rho, sites)
+    psi = density_mps(rho, sites; eps=1e-12)
+    for l in 1:R-1
+        M = reshape(fuse(rho), 4^l, :)
+        @test cuts[l] ≈ (svdvals(M) .^ 2 / sum(abs2, M)) atol = 1e-12
+        @test dim(linkind(psi, l)) == eps_rank(cuts[l], 1e-12 / sqrt(R - 1))
+    end
+end
+
+@testset "entropy, rank, stretching, coarse graining" begin
+    @test schmidt_entropy(fill(0.25, 4)) ≈ log(4)
+    @test eps_rank([0.9, 0.0999, 1e-4], 1e-1) == 2
+    @test eps_rank([0.9, 0.0999, 1e-4], 1e-3) == 3
+    s = stretching(cat_map(), [100, 200]; n=10)
+    @test (s[2] - s[1]) / 100 ≈ log((3 + sqrt(5)) / 2) atol = 1e-10
+    @test coarse_grain(reshape(1.0:16, 4, 4), 1) == [3.5 11.5; 5.5 13.5]
 end
