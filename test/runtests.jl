@@ -131,3 +131,22 @@ end
     kv, _ = noisy_spectrum(S, R; howmany=3)
     @test abs.(kv[1:3]) ≈ abs.(ev[2:4]) atol = 1e-8
 end
+
+@testset "quantum map" begin
+    n, K = 10, 2.0
+    U = QuantumStandardMap(K, n)
+    psi = coherent_state(n, 0.3, 0.2)
+    @test norm(psi) ≈ 1
+    @test norm(U(psi)) ≈ 1                                  # unitary
+    # Ehrenfest: the centroid follows the classical orbit for one kick
+    N = 2^n; phi = U(psi)
+    q = mod(angle(sum(abs2.(phi) .* cispi.(2 .* (0:N-1) ./ N))) / 2pi, 1)
+    x, p = ComplexDynamicsTT.step(standard_map(K), 0.3, 0.2)
+    @test abs(q - x) < 1e-3
+    Q = husimi(coherent_state(8, 0.25, 0.5))
+    @test sum(Q) / 2^8 ≈ 1
+    @test Tuple(argmax(Q)) == (65, 129)
+    s = state_sites(n)
+    @test norm(state_vector(state_mps(psi, s)) - psi) < 1e-10
+    @test all(sum.(state_cut_spectra(psi, s)) .≈ 1)
+end
