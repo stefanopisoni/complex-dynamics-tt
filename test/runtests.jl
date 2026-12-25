@@ -85,3 +85,34 @@ end
     J = lattice_preimages(cat_map(), R)
     @test rho[J][J] ≈ exact_density(R, cat_map(), 2; rho0=cosine_density)
 end
+
+@testset "operators" begin
+    R = 3
+    N = 2^R
+    sm = standard_map(1.3)
+    # Smooth kick: exact on a band-limited density, unitary in general.
+    rho = [cospi(2x) * (1 + sinpi(2p)) for x in (0:N-1) / N, p in (0:N-1) / N]
+    K = kick_operator(sm, R)
+    shifted = [cospi(2x) * (1 + sinpi(2(p - sm.f(x)))) for x in (0:N-1) / N, p in (0:N-1) / N]
+    @test reshape(K * vec(rho), N, N) ≈ shifted
+    @test K' * K ≈ I
+    # Rounded step = the lattice permutation used for truncated evolution.
+    rho = rand(Xoshiro(2), N, N)
+    J = lattice_preimages(sm, R)
+    @test real(reshape(step_operator(sm, R; rounded=true) * vec(rho), N, N)) ≈ rho[J]
+    # Fusing: entry of the 16-dim sites matches the matrix entry.
+    M = step_operator(sm, R; rounded=true)
+    A = fuse_operator(M)
+    bit(v, l) = v >> (R - l) & 1
+    ox, op, ix, ip = 5, 2, 3, 6
+    s = [1 + (2bit(ox, l) + bit(op, l)) + 4 * (2bit(ix, l) + bit(ip, l)) for l in 1:R]
+    @test A[s...] == M[1+ox+N*op, 1+ix+N*ip]
+    # Controls: drift and the whole cat-map step have small operator rank.
+    @test maximum(eps_rank.(operator_cut_spectra(drift_operator(4)), 1e-10)) <= 2
+    @test maximum(eps_rank.(operator_cut_spectra(step_operator(cat_map(), 4)), 1e-10)) <= 4
+    # Kernel: bit reversal is a permutation of the columns.
+    E = kick_kernel(sm, R)
+    Er = kick_kernel(sm, R; reversed=true)
+    @test sort(abs.(vec(E))) ≈ sort(abs.(vec(Er)))
+    @test Er[:, 1 + 0b100] ≈ E[:, 1 + 0b001]
+end
