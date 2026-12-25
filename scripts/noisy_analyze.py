@@ -53,13 +53,23 @@ axs[0].set_title("open: 1e-2 error, filled: 1e-4; ■ R=8 ● R=10 ▲ R=12"); a
 axs[1].axhline(1e-2, color="k", lw=0.8, ls=":")
 axs[1].set_xlabel("χ"); axs[1].set_ylabel("max relative error over 30 kicks"); axs[1].legend(fontsize=7)
 axs[1].set_title("standard map K = 10, truncated noisy evolution")
-# correlation function, K = 10, sigma = 0.01, R = 10
-k = ("std:10", 10, 0.01)
-for chi, st in [(0, "k-"), (16, "C1--"), (32, "C2--"), (64, "C0:")]:
-    d = D[k + (chi,)]; ts = sorted(d)
-    axs[2].semilogy(ts, [abs(float(d[t]["Cx"])) + 1e-30 for t in ts], st, label="exact" if chi == 0 else f"χ={chi}")
-axs[2].set_xlabel("t (kicks)"); axs[2].set_ylabel("|⟨cos 2πx⟩_t|"); axs[2].set_ylim(1e-9, 1)
-axs[2].set_title("K = 10, σ = 0.01, R = 10"); axs[2].legend(fontsize=8)
+# error of the correlation functions <cos 2pi x>_t, <cos 2pi p>_t, K = 10
+for k in cases:
+    m, R, s = k
+    if m != "std:10":
+        continue
+    ex = D[k + (0,)]; ok = [t for t in sorted(ex) if float(ex[t]["norm"]) >= 1e-8]
+    C = lambda d: np.array([[float(d[t]["Cx"]), float(d[t]["Cp"])] for t in ok])
+    ce = {chi: np.linalg.norm(C(D[k + (chi,)]) - C(ex)) / np.linalg.norm(C(ex))
+          for chi in sorted(c for (*kk, c) in D if tuple(kk) == k and c > 0)}
+    lines.append(f"corr err {m} R={R} sigma={s}: " + " ".join(f"{c}:{e:.1e}" for c, e in ce.items()))
+    c = list(ce); axs[2].loglog(c, [ce[x] for x in c], mark[R] + "-", label=f"σ={s}, R={R}",
+                                color=plt.cm.viridis(np.log(s / 0.002) / np.log(30)))
+axs[2].axhline(1e-2, color="k", lw=0.8, ls=":")
+axs[2].set_xlabel("χ"); axs[2].set_ylabel("relative error of ⟨cos 2πx⟩_t, ⟨cos 2πp⟩_t")
+axs[2].set_title("same runs: correlation functions"); axs[2].legend(fontsize=7)
+from matplotlib.ticker import ScalarFormatter
+axs[0].xaxis.set_major_formatter(ScalarFormatter()); axs[0].xaxis.set_minor_formatter(plt.NullFormatter())
 fig.tight_layout(); fig.savefig(f"{out}/noisy_chi.png", dpi=150); plt.close(fig)
 
 # Arnoldi reference: leading |lambda| against sigma
