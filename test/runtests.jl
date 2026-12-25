@@ -116,3 +116,18 @@ end
     @test sort(abs.(vec(E))) ≈ sort(abs.(vec(Er)))
     @test Er[:, 1 + 0b100] ≈ E[:, 1 + 0b001]
 end
+
+@testset "noise" begin
+    R = 5
+    S0 = NoisyStep(standard_map(2.0), R, 0)
+    rho = cosine_density.(grid_points(R)...)
+    @test S0(rho) == rho[lattice_preimages(standard_map(2.0), R)]
+    S = NoisyStep(standard_map(2.0), R, 0.05)
+    @test sum(S(rho)) ≈ sum(rho) atol = 1e-9            # mass conserved
+    @test norm(S(rho)) <= norm(rho) + 1e-12             # noise contracts
+    ev = eigvals(noisy_matrix(S, R))
+    ev = ev[sortperm(abs.(ev); rev=true)]
+    @test abs(ev[1]) ≈ 1 atol = 1e-10
+    kv, _ = noisy_spectrum(S, R; howmany=3)
+    @test abs.(kv[1:3]) ≈ abs.(ev[2:4]) atol = 1e-8
+end
