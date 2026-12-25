@@ -17,15 +17,15 @@ for (K, n), d in sorted(E.items()):
     ts = sorted(d); page = float(d[0]["page"])
     S = np.array([float(d[t]["S_mid"]) for t in ts])
     tE = n * math.log(2) / lam[K]
-    axs[0].plot(np.array(ts) / tE if K > 1 else np.array(ts) / 60, S / page, "-", color=cols[K],
-                alpha=0.35 + 0.03 * n, lw=1)
+    axs[0].plot(np.array(ts) / tE, S / page, "-", color=cols[K],
+                alpha=min(1, 0.2 + 0.035 * n), lw=1)
     tsat = next((t for t in ts if float(d[t]["S_mid"]) >= page - 0.3), None)
     grow = [(t, s) for t, s in zip(ts, S) if t >= 1 and s < 0.7 * page]
     slope = np.polyfit(*zip(*grow), 1)[0] if len(grow) >= 3 else float("nan")
     lines.append(f"K={K:<4} n={n:2d} S_mid late/Page = {S[-10:].mean()/page:.2f}  t_sat={tsat}  t_E/2={tE/2:.1f}  "
                  f"growth {slope:.2f} nats/kick (lambda {lam[K]})  rank(1e-4) at T = {d[ts[-1]]['r4']} of {2**(n//2)}")
 for K in cols:
-    axs[0].plot([], [], color=cols[K], label=f"K = {K}" + ("  (t / 60)" if K < 1 else ""))
+    axs[0].plot([], [], color=cols[K], label=f"K = {K}")
 axs[0].axvline(0.5, color="k", lw=0.8, ls=":")
 axs[0].set_xlabel("t / t_E,  t_E = n ln2 / λ"); axs[0].set_ylabel("middle-cut entropy / Page value")
 axs[0].set_title("ψ as a QTT, n = 8 to 22 qubits"); axs[0].legend(fontsize=8); axs[0].set_xlim(0, 3)
@@ -37,7 +37,7 @@ for r in csv.DictReader(open(tr_f)):
 for (K, n), d in sorted(T.items()):
     chis = sorted(d)
     f = [d[c][40] for c in chis]
-    axs[1].semilogx(np.array(chis) / 2 ** (n // 2), f, "o-", color=cols[K], alpha=0.4 + 0.03 * n,
+    axs[1].semilogx(np.array(chis) / 2 ** (n // 2), f, "o-", color=cols[K], alpha=min(1, 0.3 + 0.035 * n),
                     label=f"K={K}, n={n}")
     lines.append(f"truncated K={K} n={n}: fidelity at t=40 by chi " + " ".join(f"{c}:{d[c][40]:.3f}" for c in chis))
 axs[1].set_xlabel("χ / 2^{n/2}  (2^{n/2} = exact)"); axs[1].set_ylabel("fidelity after 40 kicks")
